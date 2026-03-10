@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FPV Viral — Ruta de Desafíos</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: #2a2a3e;
+    --accent: #ff4d1c;
+    --accent2: #ffb800;
+    --accent3: #00e5ff;
+    --text: #f0f0f5;
+    --muted: #6b6b85;
+    --green: #00ff88;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE TEXTURE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  /* HEADER */
+  header {
+    padding: 2rem 2rem 1rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,15,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 1.8rem;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .logo span { color: var(--text); }
+
+  .xp-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .xp-track {
+    width: 140px;
+    height: 6px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .xp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 99px;
+    width: 0%;
+    transition: width 0.8s cubic-bezier(.4,0,.2,1);
+  }
+
+  .xp-label { color: var(--accent2); font-weight: 700; }
+
+  /* HERO */
+  .hero {
+    padding: 3.5rem 2rem 2rem;
+    max-width: 860px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .hero h1 {
+    font-family: 'Bebas Neue', cursive;
+    font-size: clamp(2.8rem, 8vw, 5.5rem);
+    line-height: 0.95;
+    letter-spacing: 0.04em;
+    margin-bottom: 1rem;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    color: var(--accent);
+    -webkit-text-stroke: 1px var(--accent);
+  }
+
+  .hero h1 .outline {
+    -webkit-text-stroke: 1.5px var(--text);
+    color: transparent;
+  }
+
+  .hero p {
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.6;
+    max-width: 520px;
+    margin: 0 auto 2rem;
+  }
+
+  /* PHASE TABS */
+  .phase-nav {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 0 1.5rem 2.5rem;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  .phase-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    padding: 0.45rem 1rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .phase-btn:hover { border-color: var(--accent); color: var(--text); }
+  .phase-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  /* MAIN GRID */
+  .main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 1.5rem 5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+
+  /* CHALLENGE CARD */
+  .challenge-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.4rem 1.6rem;
+    cursor: pointer;
+    transition: border-color 0.25s, transform 0.2s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .challenge-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s;
+    border-radius: 12px 0 0 12px;
+  }
+
+  .challenge-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(255,77,28,0.12); }
+  .challenge-card:hover::before { opacity: 1; }
+  .challenge-card.done { border-color: var(--green); opacity: 0.7; }
+  .challenge-card.done::before { background: var(--green); opacity: 1; }
+  .challenge-card.expanded { border-color: var(--accent3); }
+  .challenge-card.expanded::before { background: var(--accent3); opacity: 1; }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .card-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+    background: rgba(255,77,28,0.1);
+  }
+
+  .card-meta {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .card-badges {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.35rem;
+  }
+
+  .badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: var(--border);
+    color: var(--muted);
+  }
+
+  .badge.fpv { background: rgba(255,77,28,0.15); color: var(--accent); }
+  .badge.clients { background: rgba(0,229,255,0.1); color: var(--accent3); }
+  .badge.content { background: rgba(255,184,0,0.1); color: var(--accent2); }
+  .badge.hard { background: rgba(255,77,28,0.2); color: var(--accent); }
+  .badge.medium { background: rgba(255,184,0,0.15); color: var(--accent2); }
+  .badge.easy { background: rgba(0,255,136,0.1); color: var(--green); }
+
+  .card-title {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    margin-bottom: 0.25rem;
+  }
+
+  .card-subtitle {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .card-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .xp-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--accent2);
+    background: rgba(255,184,0,0.1);
+    padding: 0.25rem 0.6rem;
+    border-radius: 4px;
+  }
+
+  .check-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--muted);
+    font-size: 1rem;
+  }
+
+  .check-btn:hover { border-color: var(--green); color: var(--green); }
+  .check-btn.checked { background: var(--green); border-color: var(--green); color: #0a0a0f; }
+
+  /* EXPANDED DETAIL */
+  .card-detail {
+    display: none;
+    margin-top: 1.2rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--border);
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .card-detail.open { display: block; }
+
+  .detail-section { margin-bottom: 1.1rem; }
+
+  .detail-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent3);
+    margin-bottom: 0.5rem;
+  }
+
+  .detail-section ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .detail-section ul li {
+    font-size: 0.88rem;
+    color: var(--muted);
+    padding-left: 1.1rem;
+    position: relative;
+    line-height: 1.5;
+  }
+
+  .detail-section ul li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-size: 0.75rem;
+  }
+
+  .entregable {
+    background: rgba(0,229,255,0.05);
+    border: 1px solid rgba(0,229,255,0.15);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-size: 0.87rem;
+    color: var(--accent3);
+    line-height: 1.5;
+  }
+
+  .tip-box {
+    background: rgba(255,184,0,0.06);
+    border-left: 2px solid var(--accent2);
+    padding: 0.7rem 1rem;
+    border-radius: 0 6px 6px 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-style: italic;
+    line-height: 1.5;
+  }
+
+  /* PROGRESS SECTION */
+  .progress-bar-outer {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .progress-stat {
+    text-align: center;
+    flex: 1;
+    min-width: 80px;
+  }
+
+  .stat-num {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 2.2rem;
+    line-height: 1;
+    color: var(--accent);
+  }
+
+  .stat-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-family: 'Space Mono', monospace;
+    margin-top: 0.2rem;
+  }
+
+  .big-progress {
+    flex: 3;
+    min-width: 160px;
+  }
+
+  .big-track {
+    height: 10px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 0.4rem;
+  }
+
+  .big-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--green));
+    border-radius: 99px;
+    transition: width 0.8s cubic-bezier(.4,0,.2,1);
+  }
+
+  .progress-text {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+  }
+
+  /* PHASE HEADER */
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.8rem 0 0.4rem;
+  }
+
+  .phase-tag {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 1.3rem;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+
+  .phase-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .phase-desc {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">FPV<span>VIRAL</span></div>
+  <div class="xp-bar-wrap">
+    <span>XP</span>
+    <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
+    <span class="xp-label" id="xpLabel">0 / 900</span>
+  </div>
+</header>
+
+<div class="hero">
+  <h1><em>Domina</em> el<br><span class="outline">Drone FPV</span><br>y Consigue Clientes</h1>
+  <p>Desafíos progresivos para pasar de piloto con base a creador de contenido viral y freelancer con ingresos reales.</p>
+</div>
+
+<div class="phase-nav" id="phaseNav">
+  <button class="phase-btn active" onclick="filterPhase('all')">Todos</button>
+  <button class="phase-btn" onclick="filterPhase('vuelo')">✈ Vuelo FPV</button>
+  <button class="phase-btn" onclick="filterPhase('contenido')">🎬 Contenido Viral</button>
+  <button class="phase-btn" onclick="filterPhase('clientes')">💼 Conseguir Clientes</button>
+</div>
+
+<div class="main" id="mainGrid">
+
+  <!-- PROGRESS BAR -->
+  <div class="progress-bar-outer">
+    <div class="progress-stat">
+      <div class="stat-num" id="doneCount">0</div>
+      <div class="stat-label">Completados</div>
+    </div>
+    <div class="progress-stat">
+      <div class="stat-num" id="totalCount">9</div>
+      <div class="stat-label">Total</div>
+    </div>
+    <div class="big-progress">
+      <div class="big-track"><div class="big-fill" id="bigFill" style="width:0%"></div></div>
+      <div class="progress-text" id="progressText">0% completado · Empieza tu primer desafío</div>
+    </div>
+  </div>
+
+  <!-- FASE 1 -->
+  <div class="phase-header"><span class="phase-tag">Fase 01 — Vuelo FPV</span><div class="phase-line"></div><span class="phase-desc">Domina el control antes de volar para clientes</span></div>
+
+  <div class="challenge-card" data-phase="vuelo" data-xp="80" onclick="toggleCard(this)">
+    <div class="card-top">
+      <div class="card-icon">🎮</div>
+      <div class="card-meta">
+        <div class="card-badges"><span class="badge fpv">FPV</span><span class="badge easy">Fácil</span></div>
+        <div class="card-title">Simulador: 10 horas sin crashes</div>
+        <div class="card-subtitle">Practica en Liftoff o Velocidrone antes de romper hélices reales.</div>
+      </div>
+      <div class="card-right">
+        <span class="xp-tag">+80 XP</span>
+        <button class="check-btn" onclick="markDone(event, this)">✓</button>
+      </div>
+    </div>
+    <div class="card-detail">
+      <div class="detail-section">
+        <div class="detail-label">Pasos del desafío</div>
+        <ul>
+          <li>Instala Liftoff o Velocidrone (hay versiones gratis/trial)</li>
+          <li>Practica throttle control: vuela a altura constante durante 3 min sin tocar el suelo</li>
+          <li>Domina Angle Mode antes de pasar a Acro</li>
+          <li>Graba un clip de pantalla de tu vuelo más limpio como evidencia</li>
+        </ul>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Entregable</div>
+        <div class="entregable">📹 Clip de simulador de 60 seg con vuelo fluido y sin crash guardado en tu portafolio personal.</div>
+      </div>
+      <div class="tip-box">💡 Pro tip: El simulador te ahorra $200+ en hélices y motores rotos. No te saltes este paso.</div>
+    </div>
+  </div>
+
+  <div class="challenge-card" data-phase="vuelo" data-xp="120" onclick="toggleCard(this)">
+    <div class="card-top">
+      <div class="card-icon">🚁</div>
+      <div class="card-meta">
+        <div class="card-badges"><span class="badge fpv">FPV</span><span class="badge medium">Medio</span></div>
+        <div class="card-title">Vuelo real: El Circuito de los 10 min</div>
+        <div class="card-subtitle">Vuela un circuito definido en exterior durante 10 minutos continuos sin accidente.</div>
+      </div>
+      <div class="card-right">
+        <span class="xp-tag">+120 XP</span>
+        <button class="check-btn" onclick="markDone(event, this)">✓</button>
+      </div>
+    </div>
+    <div class="card-detail">
+      <div class="detail-section">
+        <div class="detail-label">Pasos del desafío</div>
+        <ul>
+          <li>Elige un lugar abierto y seguro (campo, parque sin gente)</li>
+          <li>Define 4 puntos de referencia y vuela entre ellos repetidamente</li>
+          <li>Practica subir/bajar altitud mientras mantienes velocidad constante</li>
+          <li>Graba el vuelo completo con GoPro o cámara embarcada</li>
+        </ul>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Entregable</div>
+        <div class="entregable">📹 Video RAW (sin editar) de 10 min de vuelo continuo. Muéstraselo a alguien y pide feedback honesto.</div>
+      </div>
+      <div class="tip-box">💡 Si el viento supera 20 km/h, pospón el vuelo. Los clientes no esperan que arriesgues su drone.</div>
+    </div>
+  </div>
+
+  <div class="challenge-card" data-phase="vuelo" data-xp="150" onclick="toggleCard(this)">
+    <div class="card-top">
+      <div class="card-icon">🏢</div>
+      <div class="card-meta">
+        <div class="card-badges"><span class="badge fpv">FPV</span><span class="badge hard">Difícil</span></div>
+        <div class="card-title">Vuela dentro de un edificio o espacio cerrado</div>
+        <div class="card-subtitle">El FPV indoor es lo que diferencia los videos virales del contenido genérico.</div>
+      </div>
+      <div class="card-right">
+        <span class="xp-tag">+150 XP</span>
+        <button class="check-btn" onclick="markDone(event, this)">✓</button>
+      </div>
+    </div>
+    <div class="card-detail">
+      <div class="detail-section">
+        <div class="detail-label">Pasos del desafío</div>
+        <ul>
+          <li>Usa un micro-drone (Tiny Whoop) para interiores — menos riesgo de daños</li>
+          <li>Planifica la ruta ANTES: puerta → sala → pasillo → ventana</li>
+          <li>Vuélala 3 veces en simulador, luego hazlo real</li>
+          <li>Filma el recorrido completo — errores incluidos</li>
+        </ul>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Entregable</div>
+        <div class="entregable">🎬 Un clip de vuelo indoor de 20-40 segundos, editado con música. Este será tu primer reel de portafolio.</div>
+      </div>
+      <div class="tip-box">💡 Los restaurantes, hoteles y tiendas pagan muy bien por videos FPV indoor. Estás entrenando para eso.</div>
+    </div>
+  </div>
+
+  <!-- FASE 2 -->
+  <div class="phase-header"><span class="phase-tag">Fase 02 — Contenido Viral</span><div class="phase-line"></div><span class="phase-desc">Edita y publica videos que la gente quiera compartir</span></div>
+
+  <div class="challenge-card" data-phase="contenido" data-xp="100" onclick="toggleCard(this)">
+    <div class="card-top">
+      <div class="card-icon">✂️</div>
+      <div class="card-meta">
+        <div class="card-badges"><span class="badge content">Contenido</span><span class="badge easy">Fácil</span></div>
+        <div class="card-title">Edita tu primer reel de 30 segundos</div>
+        <div class="card-subtitle">Corta, sincroniza con música y agrega texto. Sencillo pero fundamental.</div>
+      </div>
+      <div class="card-right">
+        <span class="xp-tag">+100 XP</span>
+        <button class="check-btn" onclick="markDone(event, this)">✓</button>
+      </div>
+    </div>
+    <div class="card-detail">
+      <div class="detail-section">
+        <div class="detail-label">Pasos del desafío</div>
+        <ul>
+          <li>Usa CapCut, DaVinci Resolve o Premiere (CapCut es el más rápido para empezar)</li>
+          <li>Elige 5-7 de tus mejores clips de vuelo</li>
+          <li>Sincroniza los cortes con los beats de la música</li>
+          <li>Agrega 1 texto de contexto al inicio ("FPV en Medellín 🇨🇴")</li>
+        </ul>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Entregable</div>
+        <div class="entregable">📱 Reel de 30 seg publicado en Instagram o TikTok con hashtags relevantes. Captura el número de views a las 48h.</div>
+      </div>
+      <div class="tip-box">💡 Los primeros 3 segundos deciden si la gente hace scroll o se queda. Empieza con tu mejor clip siempre.</div>
+    </div>
+  </div>
+
+  <div class="challenge-card" data-phase="contenido" data-xp="130" onclick="toggleCard(this)">
+    <div class="card-top">
+      <div class="card-icon">🎯</div>
+      <div class="card-meta">
+        <div class="card-badges"><span class="badge content">Contenido</span><span class="badge medium">Medio</span></div>
+        <div class="card-title">Deconstruye 5 videos FPV virales</div>
+        <div class="card-subtitle">Analiza qué hace viral a los mejores. Copia la estructura, no el estilo.</div>
+      </div>
+      <div class="card-right">
+        <span class="xp-tag">+130 XP</span>
+        <button class="check-btn" onclick="markDone(event, this)">✓</button>
+      </div>
+    </div>
+    <div class="card-detail">
+      <div class="detail-section">
+        <div class="detail-label">Pasos del desafío</div>
+        <ul>
+          <li>Busca en TikTok/IG: "FPV drone business", "FPV restaurant", "FPV real estate"</li>
+          <li>Para cada video anota: duración, primer 3 seg, ritmo de cortes, música, CTA final</li>
+          <li>Identifica el patrón común entre los 5 más vistos</li>
+          <li>Escribe una "plantilla de estructura" que puedas reutilizar</li>
+        </ul>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Entregable</div>
+        <div class="entregable">📋 Documento con tu análisis de los 5 videos + tu plantilla de estructura propia. Úsala en tu siguiente edición.</div>
+      </div>
+      <div class="tip-box">💡 Channels como "Johnny FPV" y "Rotor Riot" son una masterclass gratuita. Míralos con ojos de copywriter, no de espectador.</div>
+    </div>
+  </div>
+
+  <div class="challenge-card" data-phase="contenido" data-xp="180" onclick="toggleCard(this)">
+    <div class="card-top">
+      <div class="card-icon">🏪</div>
+      <div class="card-meta">
+        <div class="card-badges"><span class="badge content">Contenido</span><span class="badge hard">Difícil</span></div>
+        <div class="card-title">Filma un negocio real (sin cobrar)</div>
+        <div class="card-subtitle">Tu portafolio más poderoso se construye con trabajo real, aunque sea gratis al principio.</div>
+      </div>
+      <div class="card-right">
+        <span class="xp-tag">+180 XP</span>
+        <button class="check-btn" onclick="markDone(event, this)">✓</button>
+      </div>
+    </div>
+    <div class="card-detail">
+      <div class="detail-section">
+        <div class="detail-label">Pasos del desafío</div>
+        <ul>
+          <li>Elige un negocio de un amigo, familiar o conocido (restaurante, tienda, finca)</li>
+          <li>Preséntate como piloto en entrenamiento buscando construir portafolio</li>
+          <li>Planifica 3 tomas específicas: llegada exterior, recorrido interior, detalle del producto/servicio</li>
+          <li>Edita un video de 30-60 seg y entrégaselo al negocio</li>
+        </ul>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Entregable</div>
+        <div class="entregable">🎬 Video entregado al negocio + autorización escrita (un simple WhatsApp sirve) para usarlo en tu portafolio. Pide un testimonio en video o texto.</div>
+      </div>
+      <div class="tip-box">💡 Este video gratis te puede conseguir 3 clientes de pago. Es tu anuncio más barato.</div>
+    </div>
+  </div>
+
+  <!-- FASE 3 -->
+  <div class="phase-header"><span class="phase-tag">Fase 03 — Conseguir Clientes</span><div class="phase-line"></div><span class="phase-desc">Convierte tu habilidad en ingresos reales</span></div>
+
+  <div class="challenge-card" data-phase="clientes" data-xp="110" onclick="toggleCard(this)">
+    <div class="card-top">
+      <div class="card-icon">📲</div>
+      <div class="card-meta">
+        <div class="card-badges"><span class="badge clients">Clientes</span><span class="badge easy">Fácil</span></div>
+        <div class="card-title">Crea tu perfil de portafolio online</div>
+        <div class="card-subtitle">Un link profesional que puedas enviar a cualquier prospecto en segundos.</div>
+      </div>
+      <div class="card-right">
+        <span class="xp-tag">+110 XP</span>
+        <button class="check-btn" onclick="markDone(event, this)">✓</button>
+      </div>
+    </div>
+    <div class="card-detail">
+      <div class="detail-section">
+        <div class="detail-label">Pasos del desafío</div>
+        <ul>
+          <li>Crea un perfil en Contra.com, Behance, o una página simple en Notion/Carrd</li>
+          <li>Incluye: 3 videos de tu mejor trabajo, servicios con precios base, contacto</li>
+          <li>Escribe un bio de 2 frases: quién eres + qué problema resuelves ("Hago videos FPV para negocios en Colombia que quieren contenido que la gente comparte")</li>
+          <li>Configura tu cuenta de Instagram como perfil de creador, no personal</li>
+        </ul>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Entregable</div>
+        <div class="entregable">🔗 Link funcional de tu portafolio que puedas copiar y pegar en un WhatsApp ahora mismo.</div>
+      </div>
+      <div class="tip-box">💡 La perfección es el enemigo. Publica aunque solo tengas 2 videos. Puedes mejorar mientras consigues clientes.</div>
+    </div>
+  </div>
+
+  <div class="challenge-card" data-phase="clientes" data-xp="140" onclick="toggleCard(this)">
+    <div class="card-top">
+      <div class="card-icon">💬</div>
+      <div class="card-meta">
+        <div class="card-badges"><span class="badge clients">Clientes</span><span class="badge medium">Medio</span></div>
+        <div class="card-title">Envía 10 propuestas en frío esta semana</div>
+        <div class="card-subtitle">DMs directos a negocios locales con un mensaje corto y concreto que convierte.</div>
+      </div>
+      <div class="card-right">
+        <span class="xp-tag">+140 XP</span>
+        <button class="check-btn" onclick="markDone(event, this)">✓</button>
+      </div>
+    </div>
+    <div class="card-detail">
+      <div class="detail-section">
+        <div class="detail-label">Pasos del desafío</div>
+        <ul>
+          <li>Elige 10 negocios en Instagram que no tengan video FPV (restaurantes, hoteles, constructoras, fincas)</li>
+          <li>Usa este mensaje base: "Hola [nombre], vi [algo específico de su negocio] y se me vino en mente un video FPV que haría viral su lugar en redes. ¿Le gustaría ver un ejemplo de lo que hago?"</li>
+          <li>Si responden con interés, envía tu link de portafolio</li>
+          <li>Anota en una hoja: enviado / visto / respondió / interesado / vendido</li>
+        </ul>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Entregable</div>
+        <div class="entregable">📊 Tabla con las 10 propuestas enviadas y su estado. Meta: 2 respuestas interesadas de cada 10 enviadas.</div>
+      </div>
+      <div class="tip-box">💡 No vendas el video — vende el resultado ("más clientes entrando por sus puertas"). Los dueños de negocio compran resultados.</div>
+    </div>
+  </div>
+
+  <div class="challenge-card" data-phase="clientes" data-xp="200" onclick="toggleCard(this)">
+    <div class="card-top">
+      <div class="card-icon">🤝</div>
+      <div class="card-meta">
+        <div class="card-badges"><span class="badge clients">Clientes</span><span class="badge hard">Difícil</span></div>
+        <div class="card-title">Cierra tu primer cliente de pago</div>
+        <div class="card-subtitle">El desafío definitivo: cobrar por lo que sabes hacer.</div>
+      </div>
+      <div class="card-right">
+        <span class="xp-tag">+200 XP</span>
+        <button class="check-btn" onclick="markDone(event, this)">✓</button>
+      </div>
+    </div>
+    <div class="card-detail">
+      <div class="detail-section">
+        <div class="detail-label">Pasos del desafío</div>
+        <ul>
+          <li>Precio sugerido para empezar: $150.000–$350.000 COP (un video editado de 60 seg)</li>
+          <li>Ofrece un paquete simple: filmación 1h + edición + 2 formatos (reel + horizontal)</li>
+          <li>Pide 50% de anticipo antes de filmar — esto filtra clientes serios</li>
+          <li>Entrega en 72h máximo para impresionar y conseguir referidos</li>
+        </ul>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Entregable</div>
+        <div class="entregable">💰 Transferencia recibida + video entregado al cliente + captura de su reacción o testimonio. ¡Compártelo donde quieras!</div>
+      </div>
+      <div class="tip-box">💡 Después del primer cliente, pide que te refiera a 2 conocidos. El boca a boca en negocios locales es tu canal de ventas más poderoso.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let completedCards = new Set();
+  const totalXP = 900;
+
+  function toggleCard(card) {
+    const detail = card.querySelector('.card-detail');
+    const isExpanded = card.classList.contains('expanded');
+    
+    // Close all expanded cards
+    document.querySelectorAll('.challenge-card.expanded').forEach(c => {
+      c.classList.remove('expanded');
+      c.querySelector('.card-detail').classList.remove('open');
+    });
+
+    if (!isExpanded) {
+      card.classList.add('expanded');
+      detail.classList.add('open');
+    }
+  }
+
+  function markDone(event, btn) {
+    event.stopPropagation();
+    const card = btn.closest('.challenge-card');
+    const xp = parseInt(card.dataset.xp);
+    const id = Array.from(document.querySelectorAll('.challenge-card')).indexOf(card);
+
+    if (btn.classList.contains('checked')) {
+      btn.classList.remove('checked');
+      card.classList.remove('done');
+      completedCards.delete(id);
+    } else {
+      btn.classList.add('checked');
+      card.classList.add('done');
+      completedCards.add(id);
+      // Celebrate
+      btn.style.transform = 'scale(1.4)';
+      setTimeout(() => btn.style.transform = '', 300);
+    }
+
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const cards = document.querySelectorAll('.challenge-card[data-xp]');
+    let earnedXP = 0;
+    let doneCount = 0;
+
+    completedCards.forEach(id => {
+      const card = cards[id];
+      if (card) {
+        earnedXP += parseInt(card.dataset.xp);
+        doneCount++;
+      }
+    });
+
+    const pct = Math.round((doneCount / cards.length) * 100);
+
+    document.getElementById('doneCount').textContent = doneCount;
+    document.getElementById('bigFill').style.width = pct + '%';
+    document.getElementById('xpFill').style.width = (earnedXP / totalXP * 100) + '%';
+    document.getElementById('xpLabel').textContent = earnedXP + ' / ' + totalXP;
+
+    const msgs = ['Empieza tu primer desafío 🚀', 'Buen inicio, sigue así ✈️', '¡Ya vas a mitad del camino! 🔥', 'Casi eres un pro 💪', '¡100% — Eres imparable! 🏆'];
+    const msgIndex = pct === 0 ? 0 : pct < 30 ? 1 : pct < 60 ? 2 : pct < 100 ? 3 : 4;
+    document.getElementById('progressText').textContent = pct + '% completado · ' + msgs[msgIndex];
+  }
+
+  function filterPhase(phase) {
+    document.querySelectorAll('.phase-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+
+    document.querySelectorAll('.challenge-card').forEach((card, i) => {
+      card.style.display = (phase === 'all' || card.dataset.phase === phase) ? '' : 'none';
+      if (card.style.display !== 'none') {
+        card.style.animationDelay = (i * 0.05) + 's';
+      }
+    });
+
+    document.querySelectorAll('.phase-header').forEach(h => {
+      h.style.display = phase === 'all' ? '' : 'none';
+    });
+  }
+
+  // Init
+  updateProgress();
+</script>
+</body>
+</html>
